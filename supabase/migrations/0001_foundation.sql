@@ -57,6 +57,7 @@ create table public.patients (
  medical_alerts text,
  archived_at timestamptz,
  created_by uuid references auth.users(id),
+ portal_user_id uuid references auth.users(id),
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
  unique(tenant_id,patient_number),
@@ -111,16 +112,38 @@ create index appointments_tenant_start_idx on public.appointments(tenant_id,star
 create index chart_patient_recorded_idx on public.dental_chart_entries(tenant_id,patient_id,recorded_at desc);
 create index memberships_user_status_idx on public.memberships(user_id,status);
 
-create or replace function public.is_tenant_member(target_tenant uuid)
-returns boolean language sql stable security definer set search_path=public
-as $$ select exists(select 1 from public.memberships m where m.tenant_id=target_tenant and m.user_id=(select auth.uid()) and m.status='active'); $$;
-create or replace function public.has_tenant_role(target_tenant uuid, allowed_roles public.membership_role[])
-returns boolean language sql stable security definer set search_path=public
-as $$ select exists(select 1 from public.memberships m where m.tenant_id=target_tenant and m.user_id=(select auth.uid()) and m.status='active' and m.role=any(allowed_roles)); $$;
-revoke all on function public.is_tenant_member(uuid) from public;
-revoke all on function public.has_tenant_role(uuid,public.membership_role[]) from public;
-grant execute on function public.is_tenant_member(uuid) to authenticated;
-grant execute on function public.has_tenant_role(uuid,public.membership_role[]) to authenticated;
+-- Private helper functions avoid recursive membership RLS checks.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_tenant_member(target_tenant uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+ select auth.uid() is not null and exists(
+  select 1 from public.memberships m
+  where m.tenant_id=target_tenant and m.user_id=auth.uid() and m.status='active'
+ );
+$$;
+
+create or replace function private.has_tenant_role(target_tenant uuid, allowed_roles public.membership_role[])
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+ select auth.uid() is not null and exists(
+  select 1 from public.memberships m
+  where m.tenant_id=target_tenant and m.user_id=auth.uid()
+    and m.status='active' and m.role=any(allowed_roles)
+ );
+$$;
+
+revoke all on function private.is_tenant_member(uuid) from public;
+revoke all on function private.has_tenant_role(uuid,public.membership_role[]) from public;
+grant execute on function private.is_tenant_member(uuid) to authenticated;
+grant execute on function private.has_tenant_role(uuid,public.membership_role[]) to authenticated;
 
 alter table public.tenants enable row level security;
 alter table public.profiles enable row level security;
@@ -131,22 +154,37 @@ alter table public.patient_medical_histories enable row level security;
 alter table public.appointments enable row level security;
 alter table public.dental_chart_entries enable row level security;
 
-create policy "Members read their tenant" on public.tenants for select to authenticated using(public.is_tenant_member(id));
+create policy "Members read their tenant" on public.tenants for select to authenticated using(private.is_tenant_member(id));
 create policy "Users read own profile" on public.profiles for select to authenticated using(id=(select auth.uid()));
 create policy "Users update own profile" on public.profiles for update to authenticated using(id=(select auth.uid())) with check(id=(select auth.uid()));
-create policy "Members read memberships" on public.memberships for select to authenticated using(public.is_tenant_member(tenant_id));
-create policy "Owners manage memberships" on public.memberships for all to authenticated using(public.has_tenant_role(tenant_id,array['owner','admin']::public.membership_role[])) with check(public.has_tenant_role(tenant_id,array['owner','admin']::public.membership_role[]));
-create policy "Members read branches" on public.branches for select to authenticated using(public.is_tenant_member(tenant_id));
-create policy "Owners manage branches" on public.branches for all to authenticated using(public.has_tenant_role(tenant_id,array['owner','admin']::public.membership_role[])) with check(public.has_tenant_role(tenant_id,array['owner','admin']::public.membership_role[]));
-create policy "Members read patients" on public.patients for select to authenticated using(public.is_tenant_member(tenant_id));
-create policy "Staff create patients" on public.patients for insert to authenticated with check(public.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[]));
-create policy "Staff update patients" on public.patients for update to authenticated using(public.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[])) with check(public.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[]));
-create policy "Clinical team read medical history" on public.patient_medical_histories for select to authenticated using(public.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant']::public.membership_role[]));
-create policy "Clinical team add medical history" on public.patient_medical_histories for insert to authenticated with check(public.has_tenant_role(tenant_id,array['owner','admin','doctor']::public.membership_role[]));
-create policy "Members read appointments" on public.appointments for select to authenticated using(public.is_tenant_member(tenant_id));
-create policy "Authorized staff manage appointments" on public.appointments for all to authenticated using(public.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[])) with check(public.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[]));
-create policy "Clinical team read dental chart" on public.dental_chart_entries for select to authenticated using(public.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant']::public.membership_role[]));
-create policy "Doctors add dental chart entries" on public.dental_chart_entries for insert to authenticated with check(public.has_tenant_role(tenant_id,array['owner','admin','doctor']::public.membership_role[]));
+create policy "Users read own membership or owners read tenant memberships" on public.memberships
+ for select to authenticated using(user_id=(select auth.uid()) or private.has_tenant_role(tenant_id,array['owner','admin']::public.membership_role[]));
+create policy "Owners manage memberships" on public.memberships for all to authenticated using(private.has_tenant_role(tenant_id,array['owner','admin']::public.membership_role[])) with check(private.has_tenant_role(tenant_id,array['owner','admin']::public.membership_role[]));
+create policy "Members read branches" on public.branches for select to authenticated using(private.is_tenant_member(tenant_id));
+create policy "Owners manage branches" on public.branches for all to authenticated using(private.has_tenant_role(tenant_id,array['owner','admin']::public.membership_role[])) with check(private.has_tenant_role(tenant_id,array['owner','admin']::public.membership_role[]));
+create policy "Staff read tenant patients" on public.patients for select to authenticated
+ using(private.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist','finance']::public.membership_role[]));
+create policy "Patients read their own portal profile" on public.patients for select to authenticated
+ using(portal_user_id=(select auth.uid()));
+create policy "Staff create patients" on public.patients for insert to authenticated with check(private.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[]));
+create policy "Staff update patients" on public.patients for update to authenticated using(private.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[])) with check(private.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[]));
+create policy "Clinical team read medical history" on public.patient_medical_histories for select to authenticated using(private.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant']::public.membership_role[]));
+create policy "Clinical team add medical history" on public.patient_medical_histories for insert to authenticated with check(private.has_tenant_role(tenant_id,array['owner','admin','doctor']::public.membership_role[]));
+create policy "Staff read tenant appointments" on public.appointments for select to authenticated
+ using(private.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist','finance']::public.membership_role[]));
+create policy "Patients read their own appointments" on public.appointments for select to authenticated
+ using(exists(select 1 from public.patients p where p.id=patient_id and p.tenant_id=appointments.tenant_id and p.portal_user_id=(select auth.uid())));
+create policy "Authorized staff manage appointments" on public.appointments for all to authenticated using(private.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[])) with check(private.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant','receptionist']::public.membership_role[]));
+create policy "Clinical team read dental chart" on public.dental_chart_entries for select to authenticated using(private.has_tenant_role(tenant_id,array['owner','admin','doctor','assistant']::public.membership_role[]));
+create policy "Doctors add dental chart entries" on public.dental_chart_entries for insert to authenticated with check(private.has_tenant_role(tenant_id,array['owner','admin','doctor']::public.membership_role[]));
 
 -- Tenant creation and owner membership must be bootstrapped by a trusted server-side function.
 -- Never allow anonymous clients to insert tenant or membership rows.
+
+-- Explicit table grants; RLS remains the row-level authorization boundary.
+grant select on public.tenants, public.memberships, public.branches to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update on public.patients to authenticated;
+grant select, insert on public.patient_medical_histories to authenticated;
+grant select, insert, update, delete on public.appointments to authenticated;
+grant select, insert on public.dental_chart_entries to authenticated;
