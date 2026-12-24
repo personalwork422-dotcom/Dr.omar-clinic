@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { supabase } from "./lib/supabase";
 import { ArrowDown, ArrowUpRight, Plus, Menu, X, Sparkles, ShieldCheck, Mail, Lock, UserRound, Eye, EyeOff } from "lucide-react";
 
 const treatments = [
@@ -45,11 +46,72 @@ type AuthMode = "signup" | "signin";
 function AuthScreen({ mode, onModeChange, onClose }: { mode: AuthMode; onModeChange: (mode: AuthMode) => void; onClose: () => void }) {
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const isSignup = mode === "signup";
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!active) return;
+      if (sessionError) setError(sessionError.message);
+      if (data.session?.user.email) setUserEmail(data.session.user.email);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setUserEmail(session?.user.email ?? null);
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice("The interface is ready. Account creation will be enabled when the clinic authentication service is connected.");
+    setError("");
+    setNotice("");
+    setLoading(true);
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    try {
+      if (isSignup) {
+        const name = String(form.get("name") ?? "").trim();
+        const { data, error: authError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: name }, emailRedirectTo: window.location.origin },
+        });
+        if (authError) throw authError;
+        if (data.session?.user.email) {
+          setUserEmail(data.session.user.email);
+          setNotice("Your patient account has been created.");
+        } else {
+          setNotice("Your registration was received. Check your email for the confirmation link before signing in.");
+        }
+      } else {
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        if (authError) throw authError;
+        setUserEmail(data.user.email ?? email);
+        setNotice("You are signed in.");
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSignOut() {
+    setError("");
+    setNotice("");
+    setLoading(true);
+    const { error: authError } = await supabase.auth.signOut();
+    if (authError) setError(authError.message);
+    else setNotice("You have been signed out.");
+    setUserEmail(null);
+    setLoading(false);
   }
 
   return <main className={`auth-screen ${isSignup ? "auth-signup" : "auth-signin"}`}>
@@ -64,21 +126,27 @@ function AuthScreen({ mode, onModeChange, onClose }: { mode: AuthMode; onModeCha
         </div>
         <div className="auth-switch">
           <span>{isSignup ? "Already have an account?" : "New to the clinic?"}</span>
-          <button onClick={() => { onModeChange(isSignup ? "signin" : "signup"); setNotice(""); }}>{isSignup ? "Sign in" : "Create an account"} <ArrowUpRight size={15}/></button>
+          <button onClick={() => { onModeChange(isSignup ? "signin" : "signup"); setNotice(""); setError(""); }}>{isSignup ? "Sign in" : "Create an account"} <ArrowUpRight size={15}/></button>
         </div>
         <div className="auth-decoration" aria-hidden="true"><span>O</span><i/><b>01 — PERSONAL CARE</b></div>
       </section>
       <section className="auth-form-side">
-        <div className="auth-form-heading"><span className="auth-eyebrow">{isSignup ? "GET STARTED" : "WELCOME BACK"}</span><h2>{isSignup ? "Create your account" : "Sign in to your account"}</h2><p>{isSignup ? "A few details to get your patient space started." : "Enter your details to access your patient space."}</p></div>
-        <form className="auth-form" onSubmit={handleSubmit}>
+        <div className="auth-form-heading"><span className="auth-eyebrow">{userEmail ? "PATIENT ACCOUNT" : isSignup ? "GET STARTED" : "WELCOME BACK"}</span><h2>{userEmail ? "You're signed in" : isSignup ? "Create your account" : "Sign in to your account"}</h2><p>{userEmail ? "Your patient account is connected." : isSignup ? "A few details to get your patient space started." : "Enter your details to access your patient space."}</p></div>
+        {userEmail ? <div className="auth-form">
+          <p className="auth-notice" role="status">Signed in as <strong>{userEmail}</strong>.</p>
+          <button className="auth-submit" type="button" onClick={handleSignOut} disabled={loading}>{loading ? "Signing out…" : "Sign out"} <ArrowUpRight size={17}/></button>
+        </div> : <form className="auth-form" onSubmit={handleSubmit}>
           {isSignup && <label><span>FULL NAME</span><div className="auth-input"><UserRound size={17}/><input name="name" type="text" placeholder="Your full name" autoComplete="name" required/></div></label>}
           <label><span>EMAIL ADDRESS</span><div className="auth-input"><Mail size={17}/><input name="email" type="email" placeholder="you@example.com" autoComplete="email" required/></div></label>
           <label><span>PASSWORD</span><div className="auth-input"><Lock size={17}/><input name="password" type={showPassword ? "text" : "password"} placeholder="At least 8 characters" autoComplete={isSignup ? "new-password" : "current-password"} minLength={8} required/><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>
           {isSignup && <label className="auth-consent"><input type="checkbox" required/><span>I agree to the clinic's privacy policy and terms.</span></label>}
-          <button className="auth-submit" type="submit">{isSignup ? "Create account" : "Sign in"} <ArrowUpRight size={17}/></button>
+          <button className="auth-submit" type="submit" disabled={loading}>{loading ? "Please wait…" : isSignup ? "Create account" : "Sign in"} <ArrowUpRight size={17}/></button>
           {notice && <p className="auth-notice" role="status">{notice}</p>}
-        </form>
-        <div className="auth-form-footer"><ShieldCheck size={15}/><span>Your information should be handled securely. Authentication is not active yet.</span></div>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+        </form>}
+        {error && userEmail && <p className="auth-error" role="alert">{error}</p>}
+        {notice && userEmail && <p className="auth-notice" role="status">{notice}</p>}
+        <div className="auth-form-footer"><ShieldCheck size={15}/><span>Account access is protected by Supabase authentication. Email confirmation may be required.</span></div>
       </section>
     </div>
     <div className="auth-bottom"><span>DR. OMAR DENTAL PRACTICE</span><button onClick={onClose}>BACK TO WEBSITE <ArrowUpRight size={13}/></button></div>
