@@ -76,3 +76,30 @@
 @media(max-width:760px){.hero-tooth{right:8%;top:19%;width:145px;height:190px;opacity:.75}.hero-tooth>span{width:34px;height:34px}.auth-screen{padding:65px 15px 18px;justify-content:flex-start}.auth-close{top:13px;right:16px;width:38px;height:38px}.auth-shell{grid-template-columns:1fr;margin:10px auto 15px;min-height:0;border-radius:19px}.auth-welcome{min-height:320px;padding:25px 25px 22px}.auth-welcome-top{font-size:7px}.auth-monogram{font-size:32px}.auth-welcome-copy{margin:32px 0 26px}.auth-welcome h1{font-size:55px;margin:22px 0 13px}.auth-welcome-copy>p{font-size:10px;max-width:270px}.auth-switch{padding-top:16px}.auth-decoration{right:23px;top:37%}.auth-decoration span{font-size:45px}.auth-form-side{padding:37px 25px 27px}.auth-form-heading h2{font-size:28px}.auth-form{margin-top:27px;gap:17px}.auth-form-footer{margin-top:23px}.auth-bottom{padding:0 3px;font-size:7px}}
 @media(max-width:390px){.auth-welcome{min-height:300px}.auth-welcome h1{font-size:49px}.auth-form-side{padding-left:20px;padding-right:20px}}
 @media(prefers-reduced-motion:reduce){.hero-tooth{animation:none}}
+
+/* NVIDIA-powered dental information assistant */
+.dental-ai{position:fixed;z-index:80;right:26px;bottom:25px;font-family:'DM Sans',sans-serif}
+.dental-ai-launch{display:flex;align-items:center;gap:10px;padding:15px 19px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#243d32;color:#fff;box-shadow:0 12px 34px rgba(22,42,29,.22);font:600 11px Manrope,sans-serif;transition:transform .2s,background .2s}
+.dental-ai-launch:hover{background:#365745;transform:translateY(-3px)}
+.dental-ai-panel{position:absolute;right:0;bottom:68px;width:min(370px,calc(100vw - 32px));height:min(540px,calc(100svh - 120px));display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(35,61,50,.12);border-radius:19px;background:#fbfcf8;box-shadow:0 22px 75px rgba(20,37,27,.22);animation:ai-panel-in .22s ease both}
+@keyframes ai-panel-in{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.dental-ai-header{display:flex;align-items:center;gap:12px;padding:17px 17px;background:#243d32;color:#fff}
+.dental-ai-avatar{width:37px;height:37px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.24);border-radius:50%;color:#e1e8d9}
+.dental-ai-header>div{display:flex;flex-direction:column;gap:4px;flex:1}
+.dental-ai-header b{font:600 12px Manrope,sans-serif}
+.dental-ai-header small{font:9px 'DM Mono',monospace;letter-spacing:.4px;color:#c2d0c1}
+.dental-ai-header>button{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff}
+.dental-ai-messages{flex:1;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:17px 14px}
+.dental-ai-message{max-width:88%;padding:11px 13px;border-radius:13px;font-size:11px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.dental-ai-message.assistant{align-self:flex-start;background:#edf1e9;color:#344338;border-bottom-left-radius:4px}
+.dental-ai-message.user{align-self:flex-end;background:#304d3c;color:#fff;border-bottom-right-radius:4px}
+.dental-ai-message.ai-typing{color:#718174;font-style:italic}
+.dental-ai-error{margin:0;padding:9px 11px;border-radius:8px;background:#fbefeb;color:#9b4d3b;font-size:10px;line-height:1.5}
+.dental-ai-compose{display:flex;align-items:center;gap:8px;padding:12px;border-top:1px solid #e8ece5;background:#fff}
+.dental-ai-compose input{flex:1;min-width:0;height:42px;padding:0 12px;border:1px solid #e1e6de;border-radius:9px;outline:0;background:#fbfcf8;color:#27372c;font:11px 'DM Sans',sans-serif}
+.dental-ai-compose input:focus{border-color:#829a83}
+.dental-ai-compose button{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:9px;background:#243d32;color:#fff}
+.dental-ai-compose button:disabled{opacity:.4;cursor:not-allowed}
+.dental-ai-disclaimer{margin:0;padding:0 14px 12px;background:#fff;color:#929b91;font-size:8px;line-height:1.5}
+@media(max-width:600px){.dental-ai{right:15px;bottom:15px}.dental-ai-launch{padding:13px 16px}.dental-ai-panel{bottom:61px;right:-2px;height:min(520px,calc(100svh - 100px))}}
+@media(prefers-reduced-motion:reduce){.dental-ai-panel{animation:none}}
