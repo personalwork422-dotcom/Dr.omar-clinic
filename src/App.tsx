@@ -61,10 +61,7 @@ function AuthScreen({ mode, onModeChange, onClose }: { mode: AuthMode; onModeCha
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (active) setUserEmail(session?.user.email ?? null);
     });
-    return () => {
-      active = false;
-      listener.subscription.unsubscribe();
-    };
+    return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -79,8 +76,7 @@ function AuthScreen({ mode, onModeChange, onClose }: { mode: AuthMode; onModeCha
       if (isSignup) {
         const name = String(form.get("name") ?? "").trim();
         const { data, error: authError } = await supabase.auth.signUp({
-          email,
-          password,
+          email, password,
           options: { data: { full_name: name }, emailRedirectTo: window.location.origin },
         });
         if (authError) throw authError;
@@ -88,7 +84,7 @@ function AuthScreen({ mode, onModeChange, onClose }: { mode: AuthMode; onModeCha
           setUserEmail(data.session.user.email);
           setNotice("Your patient account has been created.");
         } else {
-          setNotice("Your registration was received. Check your email for the confirmation link before signing in.");
+          setNotice("Registration received. Check your email for the confirmation link before signing in.");
         }
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
@@ -98,9 +94,7 @@ function AuthScreen({ mode, onModeChange, onClose }: { mode: AuthMode; onModeCha
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   }
 
   async function handleSignOut() {
