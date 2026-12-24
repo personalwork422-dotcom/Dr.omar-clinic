@@ -87,11 +87,14 @@ function AuthScreen({ mode, onModeChange, onClose }: { mode: AuthMode; onModeCha
 
 export default function App() {
   useReveal();
-  const [menuOpen, setMenuOpen] = useState(false);\n  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [activeFaq, setActiveFaq] = useState<number | null>(0);
   const closeMenu = () => setMenuOpen(false);
 
-  if (authMode) return <AuthScreen mode={authMode} onModeChange={setAuthMode} onClose={() => setAuthMode(null)} />;\n\n  return <div className="site-shell" id="top">
+  if (authMode) return <AuthScreen mode={authMode} onModeChange={setAuthMode} onClose={() => setAuthMode(null)} />;
+
+  return <div className="site-shell" id="top">
     <header className="topbar">
       <Brand />
       <nav className={menuOpen ? "nav nav-open" : "nav"} aria-label="Main navigation">
