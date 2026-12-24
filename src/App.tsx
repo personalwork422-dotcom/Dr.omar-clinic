@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, Clock3, Instagram, MapPin, Menu, Phone, Plus, ShieldCheck, Sparkles, Stethoscope, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ArrowDown, ArrowUpRight, Check, ChevronDown, Clock3, MapPin, Menu, Plus, ShieldCheck, Sparkles, Stethoscope, X } from "lucide-react";
 
 const treatments = [
   { number: "01", title: "Preventive dentistry", text: "Thoughtful check-ups and professional cleaning to help protect your oral health.", tags: "Examinations · Cleaning · Gum care" },
@@ -30,7 +30,7 @@ export default function App() {
   const closeMenu = () => setMenuOpen(false);
   const update = (field: keyof typeof form, value: string) => setForm(current => ({ ...current, [field]: value }));
 
-  function submitRequest(event: React.FormEvent<HTMLFormElement>) {
+  function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitted(true);
   }
