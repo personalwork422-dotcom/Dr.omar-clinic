@@ -54,7 +54,7 @@ export default function App() {
         <a href="#experience" onClick={closeMenu}>Your visit</a>
         <a href="#questions" onClick={closeMenu}>Questions</a>
       </nav>
-      <a className="nav-cta" href="#contact">Contact the clinic <ArrowUpRight size={14}/></a>
+      <a className="nav-cta" href="#contact">Sign up <ArrowUpRight size={14}/></a>
       <button className="mobile-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"}>{menuOpen ? <X/> : <Menu/>}</button>
     </header>
 
