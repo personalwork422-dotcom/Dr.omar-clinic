@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUpRight, Plus, Menu, X, Sparkles } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowDown, ArrowUpRight, Plus, Menu, X, Sparkles, ShieldCheck, Mail, Lock, UserRound, Eye, EyeOff } from "lucide-react";
 
 const treatments = [
   { number: "01", title: "Preventive care", text: "Examinations, professional cleaning and everyday gum-health guidance." },
@@ -39,13 +39,59 @@ function Brand() {
   </a>;
 }
 
+
+type AuthMode = "signup" | "signin";
+
+function AuthScreen({ mode, onModeChange, onClose }: { mode: AuthMode; onModeChange: (mode: AuthMode) => void; onClose: () => void }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const [notice, setNotice] = useState("");
+  const isSignup = mode === "signup";
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice("The interface is ready. Account creation will be enabled when the clinic authentication service is connected.");
+  }
+
+  return <main className={`auth-screen ${isSignup ? "auth-signup" : "auth-signin"}`}>
+    <button className="auth-close" onClick={onClose} aria-label="Return to the clinic website"><X size={18}/></button>
+    <div className="auth-shell">
+      <section className="auth-welcome">
+        <div className="auth-welcome-top"><span className="auth-monogram">o<span>.</span></span><span>DR. OMAR · PATIENT SPACE</span></div>
+        <div className="auth-welcome-copy">
+          <span className="auth-eyebrow"><i/> YOUR CARE, IN ONE PLACE</span>
+          <h1>{isSignup ? <>A better way<br/>to care for<br/><em>your smile.</em></> : <>Good to<br/>see you<br/><em>again.</em></>}</h1>
+          <p>{isSignup ? "Create your patient space to keep your details and clinic visits together." : "Sign in to continue to your patient space and manage your clinic details."}</p>
+        </div>
+        <div className="auth-switch">
+          <span>{isSignup ? "Already have an account?" : "New to the clinic?"}</span>
+          <button onClick={() => { onModeChange(isSignup ? "signin" : "signup"); setNotice(""); }}>{isSignup ? "Sign in" : "Create an account"} <ArrowUpRight size={15}/></button>
+        </div>
+        <div className="auth-decoration" aria-hidden="true"><span>O</span><i/><b>01 — PERSONAL CARE</b></div>
+      </section>
+      <section className="auth-form-side">
+        <div className="auth-form-heading"><span className="auth-eyebrow">{isSignup ? "GET STARTED" : "WELCOME BACK"}</span><h2>{isSignup ? "Create your account" : "Sign in to your account"}</h2><p>{isSignup ? "A few details to get your patient space started." : "Enter your details to access your patient space."}</p></div>
+        <form className="auth-form" onSubmit={handleSubmit}>
+          {isSignup && <label><span>FULL NAME</span><div className="auth-input"><UserRound size={17}/><input name="name" type="text" placeholder="Your full name" autoComplete="name" required/></div></label>}
+          <label><span>EMAIL ADDRESS</span><div className="auth-input"><Mail size={17}/><input name="email" type="email" placeholder="you@example.com" autoComplete="email" required/></div></label>
+          <label><span>PASSWORD</span><div className="auth-input"><Lock size={17}/><input name="password" type={showPassword ? "text" : "password"} placeholder="At least 8 characters" autoComplete={isSignup ? "new-password" : "current-password"} minLength={8} required/><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>
+          {isSignup && <label className="auth-consent"><input type="checkbox" required/><span>I agree to the clinic's privacy policy and terms.</span></label>}
+          <button className="auth-submit" type="submit">{isSignup ? "Create account" : "Sign in"} <ArrowUpRight size={17}/></button>
+          {notice && <p className="auth-notice" role="status">{notice}</p>}
+        </form>
+        <div className="auth-form-footer"><ShieldCheck size={15}/><span>Your information should be handled securely. Authentication is not active yet.</span></div>
+      </section>
+    </div>
+    <div className="auth-bottom"><span>DR. OMAR DENTAL PRACTICE</span><button onClick={onClose}>BACK TO WEBSITE <ArrowUpRight size={13}/></button></div>
+  </main>;
+}
+
 export default function App() {
   useReveal();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);\n  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [activeFaq, setActiveFaq] = useState<number | null>(0);
   const closeMenu = () => setMenuOpen(false);
 
-  return <div className="site-shell" id="top">
+  if (authMode) return <AuthScreen mode={authMode} onModeChange={setAuthMode} onClose={() => setAuthMode(null)} />;\n\n  return <div className="site-shell" id="top">
     <header className="topbar">
       <Brand />
       <nav className={menuOpen ? "nav nav-open" : "nav"} aria-label="Main navigation">
@@ -54,7 +100,7 @@ export default function App() {
         <a href="#experience" onClick={closeMenu}>Your visit</a>
         <a href="#questions" onClick={closeMenu}>Questions</a>
       </nav>
-      <a className="nav-cta" href="#contact">Sign up <ArrowUpRight size={14}/></a>
+      <button className="nav-cta" type="button" onClick={() => setAuthMode("signup")}>Sign up <ArrowUpRight size={14}/></button>
       <button className="mobile-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"}>{menuOpen ? <X/> : <Menu/>}</button>
     </header>
 
@@ -62,7 +108,7 @@ export default function App() {
       <section className="hero">
         <div className="hero-image-wrap">
           <img className="hero-image" src="https://images.unsplash.com/photo-1606811971618-4486d14f3f99?auto=format&fit=crop&w=2400&q=90" alt="Modern dental treatment room" />
-          <div className="hero-shade"/>
+          <div className="hero-shade"/><div className="hero-tooth" aria-hidden="true"><div className="tooth-shine"/><span>+</span><i/></div>
         </div>
         <div className="hero-topline"><span>DR. OMAR DENTAL PRACTICE</span><span>THOUGHTFUL CARE · CLEAR CONVERSATIONS</span></div>
         <div className="hero-copy">
