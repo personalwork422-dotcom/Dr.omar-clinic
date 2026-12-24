@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
-import { ArrowDown, ArrowUpRight, Plus, Menu, X, Sparkles, ShieldCheck, Mail, Lock, UserRound, Eye, EyeOff } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Plus, Menu, X, Sparkles, ShieldCheck, Mail, Lock, UserRound, Eye, EyeOff, MessageCircle, Send, Bot } from "lucide-react";
 
 const treatments = [
   { number: "01", title: "Preventive care", text: "Examinations, professional cleaning and everyday gum-health guidance." },
@@ -40,6 +40,64 @@ function Brand() {
   </a>;
 }
 
+
+type AssistantMessage = { role: "user" | "assistant"; content: string };
+
+function DentalAssistant() {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [messages, setMessages] = useState<AssistantMessage[]>([
+    { role: "assistant", content: "Hello. I can help with general dental questions and explain the services listed on this website. What would you like to know?" },
+  ]);
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const question = input.trim();
+    if (!question || sending) return;
+    const nextMessages: AssistantMessage[] = [...messages, { role: "user", content: question }];
+    setMessages(nextMessages);
+    setInput("");
+    setError("");
+    setSending(true);
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("dental-assistant", {
+        body: { messages: nextMessages.slice(-10) },
+      });
+      if (invokeError) throw invokeError;
+      if (typeof data?.reply !== "string") throw new Error(data?.error || "The assistant could not reply.");
+      setMessages((current) => [...current, { role: "assistant", content: data.reply }]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The assistant is unavailable right now.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return <div className="dental-ai">
+    {open && <section className="dental-ai-panel" aria-label="Dental information assistant">
+      <header className="dental-ai-header">
+        <span className="dental-ai-avatar"><Bot size={18}/></span>
+        <div><b>Dental assistant</b><small>Powered by NVIDIA AI</small></div>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant"><X size={18}/></button>
+      </header>
+      <div className="dental-ai-messages" aria-live="polite">
+        {messages.map((message, index) => <div className={`dental-ai-message ${message.role}`} key={index}>{message.content}</div>)}
+        {sending && <div className="dental-ai-message assistant ai-typing">Thinking…</div>}
+        {error && <p className="dental-ai-error" role="alert">{error}</p>}
+      </div>
+      <form className="dental-ai-compose" onSubmit={sendMessage}>
+        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Ask a dental question…" maxLength={1200} aria-label="Your question" disabled={sending}/>
+        <button type="submit" aria-label="Send question" disabled={sending || !input.trim()}><Send size={17}/></button>
+      </form>
+      <p className="dental-ai-disclaimer">General information only — not a diagnosis or a substitute for a dentist.</p>
+    </section>}
+    <button className="dental-ai-launch" type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Close dental assistant" : "Open dental assistant"}>
+      {open ? <X size={20}/> : <MessageCircle size={20}/>}<span>{open ? "Close" : "Ask the assistant"}</span>
+    </button>
+  </div>;
+}
 
 type AuthMode = "signup" | "signin";
 
@@ -267,5 +325,6 @@ export default function App() {
     </main>
 
     <footer className="footer"><Brand/><span>© {new Date().getFullYear()} DR. OMAR DENTAL PRACTICE</span><a href="#top">BACK TO TOP <ArrowUpRight size={14}/></a></footer>
+    <DentalAssistant/>
   </div>;
 }
