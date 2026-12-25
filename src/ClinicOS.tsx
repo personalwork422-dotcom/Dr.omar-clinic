@@ -214,7 +214,9 @@ function WelcomePage({onEnter}:{onEnter:()=>void}) {
 
 export default function ClinicOS(){
   const [sessionUser,setSessionUser]=useState<{id:string;email:string}|null>(null);
-  const [checking,setChecking]=useState(true);\n  const [authMode,setAuthMode]=useState<"signin"|"signup"|null>(null);\n  const [showClinic,setShowClinic]=useState(false);
+  const [checking,setChecking]=useState(true);
+  const [authMode,setAuthMode]=useState<"signin"|"signup"|null>(null);
+  const [showClinic,setShowClinic]=useState(false);
   const refresh=useCallback(async()=>{const {data}=await supabase.auth.getSession();setSessionUser(data.session?.user?{id:data.session.user.id,email:data.session.user.email??"Account"}:null);setChecking(false);},[]);
   useEffect(()=>{void refresh();const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>setSessionUser(session?.user?{id:session.user.id,email:session.user.email??"Account"}:null));return()=>listener.subscription.unsubscribe();},[refresh]);
   const signOut=useCallback(async()=>{await supabase.auth.signOut();setSessionUser(null);},[]);
