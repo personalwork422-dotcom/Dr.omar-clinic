@@ -100,8 +100,8 @@ function Workspace({userId,email,onSignOut}:{userId:string;email:string;onSignOu
       const current=rows[0];setMembership(current);
       const [{data:branchRows,error:branchError},{data:patientRows,error:patientError},{data:appointmentRows,error:appointmentError}]=await Promise.all([
         supabase.from("branches").select("id,name,address").eq("clinic_id",current.clinic_id).eq("is_active",true).order("name"),
-        supabase.from("patients").select("id,patient_number,full_name,phone,email,created_at").eq("clinic_id",current.clinic_id).order("created_at",{ascending:false}).limit(30),
-        supabase.from("appointments").select("id,starts_at,ends_at,status,reason,patients(full_name)").eq("clinic_id",current.clinic_id).gte("starts_at",new Date().toISOString()).order("starts_at").limit(8)
+        current.role === "finance" ? Promise.resolve({data:[],error:null}) : supabase.from("patients").select("id,patient_number,full_name,phone,email,created_at").eq("clinic_id",current.clinic_id).order("created_at",{ascending:false}).limit(30),
+        current.role === "finance" ? Promise.resolve({data:[],error:null}) : supabase.from("appointments").select("id,starts_at,ends_at,status,reason,patients(full_name)").eq("clinic_id",current.clinic_id).gte("starts_at",new Date().toISOString()).order("starts_at").limit(8)
       ]);
       if(branchError)throw branchError;if(patientError)throw patientError;if(appointmentError)throw appointmentError;
       setBranches((branchRows??[]) as Branch[]);setPatients((patientRows??[]) as unknown as Patient[]);
