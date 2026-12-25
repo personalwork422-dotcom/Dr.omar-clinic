@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { supabase } from "./lib/supabase";
 import {
-  Activity, CalendarDays, ChevronDown, CircleHelp, ClipboardList, CreditCard, FileText,
+  Activity, CalendarDays, ChevronDown, CircleHelp, ClipboardList, CreditCard,
   LayoutDashboard, LogOut, Menu, Package, Plus, Search, Settings, ShieldCheck,
-  Stethoscope, Users, X, ArrowUpRight, Bell, UserRound, Clock3, CheckCircle2, AlertCircle
+  Stethoscope, Users, X, ArrowUpRight, Bell, UserRound, CheckCircle2, AlertCircle
 } from "lucide-react";
 import "./clinic-os.css";
 
