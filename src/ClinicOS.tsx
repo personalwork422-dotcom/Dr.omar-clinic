@@ -15,8 +15,8 @@ type Appointment = { id: string; starts_at: string; ends_at: string; status: str
 type View = "overview" | "patients" | "appointments" | "clinical" | "billing" | "inventory" | "team" | "settings";
 const roleLabels: Record<Role, string> = { owner: "Clinic owner", admin: "Administrator", doctor: "Dentist", assistant: "Dental assistant", receptionist: "Reception", finance: "Finance", patient: "Patient" };
 
-function AuthGate() {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+function AuthGate({initialMode,onBack}:{initialMode:"signin"|"signup";onBack:()=>void}) {
+  const [mode, setMode] = useState<"signin" | "signup">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -165,12 +165,37 @@ function Workspace({userId,email,onSignOut}:{userId:string;email:string;onSignOu
   </div>;
 }
 
+
+function LandingPage({onSignIn,onSignUp}:{onSignIn:()=>void;onSignUp:()=>void}) {
+  return <main className="landing-page" id="top">
+    <header className="landing-header">
+      <a className="wordmark landing-wordmark" href="#top"><span className="wordmark-symbol">c<span>·</span></span><span>CLINIC OS<small>DENTAL PRACTICE, IN SYNC</small></span></a>
+      <nav aria-label="Main navigation"><a href="#approach">Our approach</a><a href="#care">Care</a><a href="#visit">Your visit</a></nav>
+      <div className="landing-actions"><button className="landing-login" onClick={onSignIn}>Sign in</button><button className="landing-signup" onClick={onSignUp}>Sign up <ArrowUpRight size={15}/></button></div>
+    </header>
+    <section className="landing-hero">
+      <div className="landing-photo"><img src="https://images.unsplash.com/photo-1606811971618-4486d14f3f99?auto=format&fit=crop&w=2000&q=88" alt="Calm, contemporary dental treatment room"/><span className="photo-caption">A CALMER KIND OF DENTAL CARE <i/> CAIRO, EGYPT</span></div>
+      <div className="landing-copy">
+        <span className="eyebrow"><i/> THOUGHTFUL DENTAL CARE</span>
+        <h1>Feel good<br/>about your <em>smile.</em></h1>
+        <p>Clear conversations. Considered treatment. A dental experience built around the person in the chair.</p>
+        <div className="landing-hero-actions"><button className="landing-signup" onClick={onSignUp}>Create your patient account <ArrowUpRight size={16}/></button><button className="landing-text-link" onClick={onSignIn}>Already a patient? Sign in</button></div>
+        <div className="landing-detail"><span><b>01</b><small>PERSONAL<br/>ATTENTION</small></span><span><b>02</b><small>CLINICAL<br/>CLARITY</small></span><span><b>03</b><small>CARE THAT<br/>FEELS HUMAN</small></span></div>
+      </div>
+    </section>
+    <section className="landing-intro" id="approach"><span className="eyebrow">A MORE CONSIDERED APPROACH</span><h2>Good care begins<br/>with <em>being heard.</em></h2><p>Your questions deserve clear answers. Your concerns deserve time. Start with a conversation and understand your options at your own pace.</p></section>
+    <section className="landing-care" id="care"><div><span className="eyebrow">AREAS OF CARE</span><h2>Care for every<br/><em>chapter.</em></h2></div><div className="landing-care-list"><p>Preventive care <span>01</span></p><p>Restorative dentistry <span>02</span></p><p>Cosmetic dentistry <span>03</span></p><p>Dental implants <span>04</span></p><p>Orthodontics <span>05</span></p><p>Children’s dentistry <span>06</span></p></div></section>
+    <section className="landing-visit" id="visit"><div><span className="eyebrow">YOUR FIRST VISIT</span><h2>Start with a<br/><em>conversation.</em></h2></div><p>Tell us what has brought you in. Your dentist will help you understand the assessment, discuss the options and explain what comes next. You never need to arrive with all the answers.</p><button className="landing-signup" onClick={onSignUp}>Create your patient account <ArrowUpRight size={16}/></button></section>
+    <footer className="landing-footer"><a className="wordmark" href="#top"><span className="wordmark-symbol">c<span>·</span></span><span>CLINIC OS<small>DENTAL PRACTICE, IN SYNC</small></span></a><span>DR. OMAR DENTAL PRACTICE</span><span>CAIRO · EGYPT</span></footer>
+  </main>;
+}
+
 export default function ClinicOS(){
   const [sessionUser,setSessionUser]=useState<{id:string;email:string}|null>(null);
-  const [checking,setChecking]=useState(true);
+  const [checking,setChecking]=useState(true);\n  const [authMode,setAuthMode]=useState<"signin"|"signup"|null>(null);
   const refresh=useCallback(async()=>{const {data}=await supabase.auth.getSession();setSessionUser(data.session?.user?{id:data.session.user.id,email:data.session.user.email??"Account"}:null);setChecking(false);},[]);
   useEffect(()=>{void refresh();const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>setSessionUser(session?.user?{id:session.user.id,email:session.user.email??"Account"}:null));return()=>listener.subscription.unsubscribe();},[refresh]);
   const signOut=useCallback(async()=>{await supabase.auth.signOut();setSessionUser(null);},[]);
   if(checking)return <div className="loading-screen"><span className="loader-mark">c<span>·</span></span><p>Opening Clinic OS…</p></div>;
-  return sessionUser?<Workspace userId={sessionUser.id} email={sessionUser.email} onSignOut={signOut}/>:<AuthGate/>;
+  return sessionUser?<Workspace userId={sessionUser.id} email={sessionUser.email} onSignOut={signOut}/>:authMode?<AuthGate initialMode={authMode} onBack={()=>setAuthMode(null)}/>:<LandingPage onSignIn={()=>setAuthMode("signin")} onSignUp={()=>setAuthMode("signup")}/>;
 }
