@@ -166,10 +166,10 @@ function Workspace({userId,email,onSignOut}:{userId:string;email:string;onSignOu
 }
 
 
-function LandingPage({onSignIn,onSignUp}:{onSignIn:()=>void;onSignUp:()=>void}) {
+function ClinicPage({onSignIn,onSignUp,onHome}:{onSignIn:()=>void;onSignUp:()=>void;onHome:()=>void}) {
   return <main className="landing-page" id="top">
     <header className="landing-header">
-      <a className="wordmark landing-wordmark" href="#top"><span className="wordmark-symbol">c<span>·</span></span><span>CLINIC OS<small>DENTAL PRACTICE, IN SYNC</small></span></a>
+      <button className="wordmark landing-wordmark brand-home" onClick={onHome} aria-label="Back to welcome page"><span className="wordmark-symbol">c<span>·</span></span><span>CLINIC OS<small>DENTAL PRACTICE, IN SYNC</small></span></a>
       <nav aria-label="Main navigation"><a href="#approach">Our approach</a><a href="#care">Care</a><a href="#visit">Your visit</a></nav>
       <div className="landing-actions"><button className="landing-login" onClick={onSignIn}>Sign in</button><button className="landing-signup" onClick={onSignUp}>Sign up <ArrowUpRight size={15}/></button></div>
     </header>
@@ -190,12 +190,34 @@ function LandingPage({onSignIn,onSignUp}:{onSignIn:()=>void;onSignUp:()=>void}) 
   </main>;
 }
 
+
+function WelcomePage({onEnter}:{onEnter:()=>void}) {
+  return <main className="welcome-page">
+    <div className="welcome-image" role="img" aria-label="A welcoming contemporary dental clinic interior">
+      <img src="https://images.unsplash.com/photo-1606811971618-4486d14f3f99?auto=format&fit=crop&w=2200&q=90" alt=""/>
+      <div className="welcome-image-shade"/>
+      <span className="welcome-image-caption">DR. OMAR DENTAL PRACTICE <i/> CAIRO, EGYPT</span>
+    </div>
+    <section className="welcome-content">
+      <div className="welcome-top"><a className="wordmark" href="#welcome"><span className="wordmark-symbol">c<span>·</span></span><span>CLINIC OS<small>DENTAL PRACTICE, IN SYNC</small></span></a><span className="welcome-edition">A NEW STANDARD OF CARE</span></div>
+      <div className="welcome-message" id="welcome">
+        <span className="eyebrow"><i/> WELCOME TO DR. OMAR DENTAL PRACTICE</span>
+        <h1>A healthier smile<br/>starts with <em>feeling welcome.</em></h1>
+        <p>Thoughtful dentistry, clear guidance and a more personal experience — from your first visit to every visit after.</p>
+        <button className="welcome-enter" onClick={onEnter}>Explore the clinic <ArrowUpRight size={17}/></button>
+        <span className="welcome-note">TAKE A MOMENT. YOU’RE IN THE RIGHT PLACE.</span>
+      </div>
+      <div className="welcome-bottom"><span>01 — PERSONAL CARE</span><span>02 — CLINICAL EXCELLENCE</span><span>03 — YOUR SMILE, YOUR PACE</span></div>
+    </section>
+  </main>;
+}
+
 export default function ClinicOS(){
   const [sessionUser,setSessionUser]=useState<{id:string;email:string}|null>(null);
-  const [checking,setChecking]=useState(true);\n  const [authMode,setAuthMode]=useState<"signin"|"signup"|null>(null);
+  const [checking,setChecking]=useState(true);\n  const [authMode,setAuthMode]=useState<"signin"|"signup"|null>(null);\n  const [showClinic,setShowClinic]=useState(false);
   const refresh=useCallback(async()=>{const {data}=await supabase.auth.getSession();setSessionUser(data.session?.user?{id:data.session.user.id,email:data.session.user.email??"Account"}:null);setChecking(false);},[]);
   useEffect(()=>{void refresh();const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>setSessionUser(session?.user?{id:session.user.id,email:session.user.email??"Account"}:null));return()=>listener.subscription.unsubscribe();},[refresh]);
   const signOut=useCallback(async()=>{await supabase.auth.signOut();setSessionUser(null);},[]);
   if(checking)return <div className="loading-screen"><span className="loader-mark">c<span>·</span></span><p>Opening Clinic OS…</p></div>;
-  return sessionUser?<Workspace userId={sessionUser.id} email={sessionUser.email} onSignOut={signOut}/>:authMode?<AuthGate initialMode={authMode} onBack={()=>setAuthMode(null)}/>:<LandingPage onSignIn={()=>setAuthMode("signin")} onSignUp={()=>setAuthMode("signup")}/>;
+  return sessionUser?<Workspace userId={sessionUser.id} email={sessionUser.email} onSignOut={signOut}/>:authMode?<AuthGate initialMode={authMode} onBack={()=>setAuthMode(null)}/>:showClinic?<ClinicPage onSignIn={()=>setAuthMode("signin")} onSignUp={()=>setAuthMode("signup")} onHome={()=>setShowClinic(false)}/>:<WelcomePage onEnter={()=>setShowClinic(true)}/>;
 }
